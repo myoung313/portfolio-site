@@ -1,0 +1,131 @@
+name: Infrastructure (Bicep)
+
+# Describes the site's Azure resources in infra/ and keeps them in sync.
+#   Pull request  -> lint, then what-if preview (nothing changes in Azure)
+#   Push to main  -> lint, what-if preview, then deploy AFTER a manual approval
+# Signs in to Azure with OpenID Connect (a federated credential), so there is no
+# Azure password or secret stored in GitHub. Setup steps: infra/README.md.
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/infra.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/**", ".github/workflows/infra.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-porfolio
+  TEMPLATE: infra/main.bicep
+  PARAMS: infra/main.bicepparam
+
+jobs:
+  lint:
+    name: Lint Bicep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and lint templates
+        run: |
+          az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+          az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
+          az bicep build --file infra/budget.bicep --stdout > /dev/null
+          az bicep lint --file infra/main.bicep
+          az bicep lint --file infra/budget.bicep
+      - name: Check helper scripts
+        run: shellcheck infra/scripts/*.sh
+      - name: Note if Azure sign-in is not set up yet
+        if: vars.AZURE_CLIENT_ID == ''
+        run: |
+          echo "::notice::Azure sign-in (OIDC) is not set up yet, so the what-if preview is skipped. See infra/README.md, 'One-time setup'."
+          echo "Azure sign-in is not set up yet, so only lint ran. See **infra/README.md → One-time setup**." >> "$GITHUB_STEP_SUMMARY"
+
+  preview:
+    name: What-if preview
+    needs: lint
+    # Needs the three Azure IDs as repository variables, and never runs for pull requests from forks.
+    if: >-
+      vars.AZURE_CLIENT_ID != '' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job request a short-lived OIDC token for Azure
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to Azure (OIDC, no secrets)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Inventory of what is live (read-only)
+        run: infra/scripts/inventory.sh "$RESOURCE_GROUP" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: What-if (preview of changes)
+        run: |
+          az deployment group what-if \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file "$TEMPLATE" --parameters "$PARAMS" \
+            --exclude-change-types NoChange Ignore \
+            | sed 's/\x1b\[[0-9;]*m//g' > whatif.txt
+          cat whatif.txt
+          {
+            echo "### What-if: what a deploy would change"
+            echo '```'
+            cat whatif.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Safety guard (no deletes, no duplicate core resources)
+        run: |
+          az deployment group what-if \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file "$TEMPLATE" --parameters "$PARAMS" \
+            --no-pretty-print -o json > whatif.json
+          infra/scripts/whatif-guard.sh whatif.json
+
+  deploy:
+    name: Deploy (needs approval)
+    needs: preview
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The "production" environment has a required reviewer, so this job waits for a
+    # human to read the what-if above and click Approve.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to Azure (OIDC, no secrets)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy (Incremental mode, so nothing outside the template is removed)
+        run: |
+          az deployment group create \
+            --name "infra-${{ github.run_number }}" \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file "$TEMPLATE" --parameters "$PARAMS" \
+            --mode Incremental \
+            --query "properties.outputs" -o json | tee outputs.json
+          {
+            echo "### Deployed"
+            echo '```json'
+            cat outputs.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
