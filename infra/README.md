@@ -8,7 +8,7 @@ Everything cloudshiftlabs.net runs on in Azure, written in **Bicep**, checked wi
 |---|---|
 | `main.bicep` | Entry point. Deploys everything below into the resource group `rg-porfolio`. |
 | `main.bicepparam` | The values for the live site: names, regions, tags, table list, guardrail settings. No secrets. |
-| `modules/staticWebApp.bicep` | Static Web App `portfolio-site` (Free plan). Serves `site/` and the Functions in `api/`. |
+| `modules/staticWebApp.bicep` | Static Web App `portfolio-site` (Free plan, Central US). Referenced as existing and tagged, so its GitHub link and settings are never rewritten. |
 | `modules/storage.bicep` | Storage account `cloudshiftcontact` plus the 19 tables the API uses, hardened to HTTPS only, TLS 1.2 and no public blob access. |
 | `modules/cognitive.bicep` | The free (F0) Content Safety and Language accounts that screen comments. |
 | `modules/dns.bicep` | The public Azure DNS zone `cloudshiftlabs.net`. |

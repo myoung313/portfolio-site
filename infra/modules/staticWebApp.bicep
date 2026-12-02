@@ -1,32 +1,37 @@
 // Azure Static Web App that serves cloudshiftlabs.net (site/ + the managed Functions in api/).
+// Live facts (confirmed by the first what-if inventory): Free plan, Central US, linked to
+// github.com/myoung313/portfolio-site (branch main), deploys with a deployment token.
 //
-// What is deliberately NOT here:
-// - App settings (ANTHROPIC_API_KEY, CONTACT_STORAGE_CONNECTION_STRING, ...). They are secrets, so they
-//   stay in the portal (Static Web App > Settings > Environment variables) and never go in Git.
-// - Custom domains (apex + www). They are already validated with TXT/CNAME records; re-declaring them
-//   can restart validation, so they stay as they are. See infra/README.md "What is not managed (yet)".
+// Why this module tags the site instead of re-declaring it:
+// a full PUT of Microsoft.Web/staticSites without the GitHub repository token would drop the
+// site's repository link (repositoryUrl, branch, provider, deploymentAuthPolicy), which the
+// first what-if showed. So the site is referenced as `existing`, its Free SKU and region are
+// checked by the outputs, and only its tags are managed (through the tags extension resource,
+// which never touches the site's own settings).
+//
+// Also deliberately NOT here:
+// - App settings (ANTHROPIC_API_KEY, CONTACT_STORAGE_CONNECTION_STRING, ...). They are secrets,
+//   so they stay in the portal (Static Web App > Settings > Environment variables).
+// - Custom domains (apex + www). Re-declaring them can restart validation.
 
 @description('Name of the existing Static Web App.')
 param name string
 
-@description('Region the Static Web App lives in. Must match the live resource (location cannot change).')
-param location string
-
 @description('Tags applied to the resource.')
 param tags object
 
-resource swa 'Microsoft.Web/staticSites@2024-04-01' = {
+resource swa 'Microsoft.Web/staticSites@2024-04-01' existing = {
   name: name
-  location: location
-  tags: tags
-  sku: {
-    name: 'Free'
-    tier: 'Free'
-  }
+}
+
+resource swaTags 'Microsoft.Resources/tags@2024-03-01' = {
+  name: 'default'
+  scope: swa
   properties: {
-    stagingEnvironmentPolicy: 'Enabled' // preview sites for pull requests
-    allowConfigFileUpdates: true // staticwebapp.config.json is honoured on deploy
+    tags: tags
   }
 }
 
 output defaultHostname string = swa.properties.defaultHostname
+output skuName string = swa.sku.name
+output location string = swa.location

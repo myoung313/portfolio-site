@@ -17,9 +17,6 @@ param tags object
 @description('Static Web App name.')
 param staticWebAppName string
 
-@description('Static Web App region (must match the live resource).')
-param staticWebAppLocation string
-
 @description('Storage account name.')
 param storageAccountName string
 
@@ -59,7 +56,6 @@ module web 'modules/staticWebApp.bicep' = {
   name: 'web'
   params: {
     name: staticWebAppName
-    location: staticWebAppLocation
     tags: tags
   }
 }
@@ -115,6 +111,8 @@ module guardrails 'modules/policies.bicep' = {
 // ---------- Outputs (nothing secret) ----------
 
 output siteHostname string = web.outputs.defaultHostname
+output siteSku string = web.outputs.skuName
+output siteLocation string = web.outputs.location
 output tableEndpoint string = storage.outputs.tableEndpoint
 output dnsNameServers array = dns.outputs.nameServers
 output policyAssignments array = guardrails.outputs.assignmentNames

@@ -1,8 +1,7 @@
 using 'main.bicep'
 
 // Values for the live CloudShift Labs site. None of these are secrets.
-// Regions and the storage SKU are best guesses until the first what-if run confirms them:
-// the "Inventory" section of the workflow summary prints the live values to copy here.
+// Names, regions and SKUs below were confirmed against the live inventory on 2026-12-02.
 
 param tags = {
   project: 'cloudshiftlabs'
@@ -11,9 +10,8 @@ param tags = {
   repo: 'myoung313/portfolio-site'
 }
 
-// Static Web App (Free plan)
+// Static Web App (Free plan, Central US); only its tags are managed, see modules/staticWebApp.bicep
 param staticWebAppName = 'portfolio-site'
-param staticWebAppLocation = 'eastus2'
 
 // Storage (Table storage for the API)
 param storageAccountName = 'cloudshiftcontact'
@@ -41,10 +39,9 @@ param tableNames = [
   'VisitRateLimit'
 ]
 
-// Free (F0) AI accounts that screen comments. Fill in the names from the Inventory list;
-// while empty they are simply left out of the deployment.
-param contentSafetyName = ''
-param languageName = ''
+// Free (F0) AI accounts that screen comments (East US)
+param contentSafetyName = 'cloudshift-safety'
+param languageName = 'cloudshift-language'
 param aiLocation = 'eastus'
 
 // DNS
