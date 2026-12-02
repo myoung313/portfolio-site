@@ -102,8 +102,8 @@ You should now see 3 credentials listed. GitHub proves who it is with a short-li
 
 ### Step 5. Put the three IDs in GitHub (they are IDs, not passwords)
 
-1. Open **github.com/myoung313/portfolio-site** → **Settings** (on a phone: tap the **…** menu or scroll the tab bar to find Settings).
-2. Left menu: **Secrets and variables → Actions**.
+1. Open **github.com/myoung313/portfolio-site/settings/variables/actions** (on a phone, use Safari's **aA → Request Desktop Website** if Settings is hidden).
+2. You should be on **Secrets and variables → Actions**.
 3. Tap the **Variables** tab (not Secrets) → **New repository variable**. Add these three:
    * `AZURE_CLIENT_ID` = Application (client) ID from step 1
    * `AZURE_TENANT_ID` = Directory (tenant) ID from step 1
@@ -111,7 +111,7 @@ You should now see 3 credentials listed. GitHub proves who it is with a short-li
 
 ### Step 6. Create the "production" environment with approval
 
-1. Still in the repo **Settings**, left menu: **Environments** → **New environment**.
+1. Open **github.com/myoung313/portfolio-site/settings/environments/new** (or repo **Settings → Environments → New environment**).
 2. Name: `production` → **Configure environment**.
 3. Check **Required reviewers**, add `myoung313`.
 4. Under **Deployment branches and tags**, choose **Selected branches and tags** → **Add deployment branch or tag rule** → type `main` → **Add rule**.
