@@ -98,6 +98,33 @@
     .feature .links { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
     @media (max-width:780px) { .feature { grid-template-columns:1fr; } }
 
+    /* IaC project card: animated deploy pipeline */
+    .pipe { position:relative; display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:26px 6px 8px; background:#0a1430; border-radius:10px; }
+    .pipe::before { content:""; position:absolute; left:10%; right:10%; top:47px; height:2px; background:var(--line); }
+    .pipe .packet { position:absolute; top:42px; left:10%; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:var(--gold); box-shadow:0 0 12px var(--gold); animation:packet 7s ease-in-out infinite; }
+    .pipe li { list-style:none; position:relative; text-align:center; font-size:.78rem; color:var(--muted); }
+    .pipe .dot { width:44px; height:44px; margin:0 auto 8px; border-radius:50%; display:grid; place-items:center; font-size:1.1rem; background:var(--card); border:2px solid var(--line); position:relative; z-index:1; animation:lit 7s infinite; }
+    .pipe li:nth-child(2) .dot { animation-delay:0s; }
+    .pipe li:nth-child(3) .dot { animation-delay:1.2s; }
+    .pipe li:nth-child(4) .dot { animation-delay:2.4s; }
+    .pipe li:nth-child(5) .dot { animation-delay:4.4s; }
+    .pipe li:nth-child(6) .dot { animation-delay:5.4s; }
+    .pipe b { display:block; color:var(--text); font-size:.85rem; }
+    .pipe .wait { color:var(--gold); }
+    .iac-stats { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 16px; }
+    .iac-stats span { background:var(--navy); border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:.82rem; color:var(--muted); }
+    .iac-stats strong { color:var(--gold); }
+    @keyframes packet { 0%{left:10%} 17%{left:30%} 34%{left:50%} 40%,62%{left:70%} 78%,100%{left:90%} }
+    @keyframes lit { 0%,8%{border-color:var(--gold); box-shadow:0 0 0 6px rgba(245,183,0,.18)} 20%,100%{border-color:var(--line); box-shadow:none} }
+    @media (max-width:780px) {
+      .pipe { grid-template-columns:1fr; gap:6px; padding:12px 16px; }
+      .pipe::before { left:37px; right:auto; top:30px; bottom:30px; width:2px; height:auto; }
+      .pipe .packet { display:none; }
+      .pipe li { display:flex; align-items:center; gap:12px; text-align:left; }
+      .pipe .dot { margin:0; flex:none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .pipe .packet, .pipe .dot { animation:none; } }
+
     /* Contact */
     .contact { text-align:center; }
     .contact .box { background:linear-gradient(135deg, #2A3558, #1B2440); border:1px solid var(--line); border-radius:20px; padding:56px 28px; }
@@ -335,6 +362,23 @@
           <h3>🎣 Phish or Legit? in Power Apps</h3>
           <p>A phishing-awareness game built in Microsoft Power Apps. Players get 15 seconds per email, instant feedback on every answer, and a score and streak to beat.</p>
           <div class="links"><a class="btn" href="/phish/">Play the web version</a></div>
+        </div>
+      </article>
+      <article class="feature">
+        <ol class="pipe" aria-label="Deployment pipeline: pull request, lint, what-if preview, my approval, deploy to Azure">
+          <span class="packet" aria-hidden="true"></span>
+          <li><span class="dot">📝</span><b>Pull request</b>change proposed</li>
+          <li><span class="dot">🧹</span><b>Lint</b>Bicep checked</li>
+          <li><span class="dot">🔍</span><b>What-if</b>preview + safety guard</li>
+          <li><span class="dot">✋</span><b class="wait">Approval</b>waits for me</li>
+          <li><span class="dot">☁️</span><b>Deploy</b>Azure, no secrets</li>
+        </ol>
+        <div>
+          <div class="chips"><span>Bicep</span><span>Azure Policy</span><span>GitHub Actions</span><span>OIDC</span></div>
+          <h3>🏗️ This site, rebuilt as code</h3>
+          <p>Every Azure resource behind cloudshiftlabs.net is described in Bicep, with Azure Policy guardrails that block risky or costly changes. GitHub Actions signs in with OIDC, previews each change with what-if, and deploys only after I approve. On its first run the preview caught a change that would have cut the site's GitHub link, before anything went live.</p>
+          <div class="iac-stats"><span><strong>6</strong> policy guardrails</span><span><strong>0</strong> stored secrets</span><span><strong>$0</strong>/month</span></div>
+          <div class="links"><a class="btn" href="https://github.com/myoung313/portfolio-site/tree/main/infra" target="_blank" rel="noopener">See the code</a></div>
         </div>
       </article>
       <div id="projects-grid" class="grid"><p class="meta">Loading projects…</p></div>
