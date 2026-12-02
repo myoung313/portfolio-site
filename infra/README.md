@@ -68,6 +68,14 @@ Use **portal.azure.com in Safari**, not the Azure mobile app. You'll copy three 
 
 ### Step 2. Add the three federated credentials (this replaces a password)
 
+> **Heads-up:** this repository's GitHub sign-in tokens use the newer subject format that includes the owner and repo IDs. The portal's "GitHub Actions deploying Azure resources" scenario builds the old format, which fails with `AADSTS700211`. Use the **Other issuer** scenario instead, with issuer `https://token.actions.githubusercontent.com`, **Explicit subject identifier**, and these exact values:
+>
+> * `repo:myoung313@32150954/portfolio-site@1473749995:pull_request`
+> * `repo:myoung313@32150954/portfolio-site@1473749995:ref:refs/heads/main`
+> * `repo:myoung313@32150954/portfolio-site@1473749995:environment:production`
+>
+> The steps below show the GitHub Actions scenario, which works for repos that use the classic format.
+
 Still in `github-portfolio-infra`:
 
 1. Left menu: **Manage → Certificates & secrets**.
