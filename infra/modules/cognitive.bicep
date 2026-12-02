@@ -29,9 +29,15 @@ resource account 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
   sku: {
     name: 'F0' // free tier, $0
   }
+  identity: {
+    type: 'SystemAssigned' // matches the live accounts (the portal turns this on by default)
+  }
   properties: {
     customSubDomainName: customSubDomainName
     publicNetworkAccess: 'Enabled'
+    networkAcls: {
+      defaultAction: 'Allow'
+    }
   }
 }
 
