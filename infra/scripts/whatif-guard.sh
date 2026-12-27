@@ -4,13 +4,14 @@
 #   - create a core resource (Static Web App, storage account, AI account, DNS zone).
 # Creating a core resource means a name or region in main.bicepparam does not match
 # what is live, so deploying would build a second copy instead of describing the real one.
-# New policy assignments and tables are fine to create.
+# New policy assignments, tables and the monitoring resources are fine to create.
 # Usage: whatif-guard.sh whatif.json
 set -euo pipefail
 FILE="$1"
 
-# Matches policy assignments and anything under a storage account's tableServices
-ALLOWED_CREATE='/providers/Microsoft\.Authorization/policyAssignments/|/tableServices/'
+# Matches policy assignments, anything under a storage account's tableServices, and the
+# security monitoring resources in modules/monitoring.bicep
+ALLOWED_CREATE='/providers/Microsoft\.Authorization/policyAssignments/|/tableServices/|/providers/Microsoft\.OperationalInsights/workspaces/cloudshift-logs$|/providers/Microsoft\.Insights/(components/cloudshift-insights|actionGroups/site-attack-email|scheduledQueryRules/site-under-attack)$'
 
 summary=$(jq -r '.changes[] | "\(.changeType)\t\(.resourceId)"' "$FILE")
 echo "$summary" | awk -F'\t' '{print $1}' | sort | uniq -c | sed 's/^/  /'

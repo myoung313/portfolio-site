@@ -1,0 +1,36 @@
+// Hunting queries. Azure portal > Log Analytics workspaces > cloudshift-logs > Logs.
+// Paste ONE query at a time (from a "//" title down to the next blank line).
+
+// 1. Everything suspicious in the last day, newest first
+AppTraces
+| where TimeGenerated > ago(1d) and Message has "TRAFFIC {"
+| extend e = parse_json(extract(@"TRAFFIC (\{.*\})", 1, Message))
+| where tostring(e.level) != "normal"
+| project TimeGenerated, Site = tostring(e.site), Level = tostring(e.level), Category = tostring(e.category), Method = tostring(e.method), Path = tostring(e.path), Query = tostring(e.query), Status = toint(e.status), IP = tostring(e.ip), Browser = tostring(e.userAgent)
+| order by TimeGenerated desc
+
+// 2. Who is scanning: one address asking for 10 or more different pages within 10 minutes
+AppTraces
+| where TimeGenerated > ago(7d) and Message has "TRAFFIC {"
+| extend e = parse_json(extract(@"TRAFFIC (\{.*\})", 1, Message))
+| where tostring(e.level) != "normal"
+| summarize Pages = dcount(tostring(e.path)), Requests = count(), Tried = make_set(tostring(e.category)), Sites = make_set(tostring(e.site)) by IP = tostring(e.ip), bin(TimeGenerated, 10m)
+| where Pages >= 10
+| order by Pages desc
+
+// 3. The same address hitting both sites
+AppTraces
+| where TimeGenerated > ago(7d) and Message has "TRAFFIC {"
+| extend e = parse_json(extract(@"TRAFFIC (\{.*\})", 1, Message))
+| where tostring(e.level) != "normal"
+| summarize Sites = dcount(tostring(e.site)), Requests = count(), First = min(TimeGenerated), Last = max(TimeGenerated) by IP = tostring(e.ip)
+| where Sites > 1
+| order by Requests desc
+
+// 4. Attack types by day, as a chart
+AppTraces
+| where TimeGenerated > ago(14d) and Message has "TRAFFIC {"
+| extend e = parse_json(extract(@"TRAFFIC (\{.*\})", 1, Message))
+| where tostring(e.level) != "normal"
+| summarize Requests = count() by Category = tostring(e.category), bin(TimeGenerated, 1d)
+| render columnchart kind=stacked

@@ -36,6 +36,7 @@ param tableNames = [
   'SiteRatings'
   'SiteRatingSummary'
   'SiteVisits'
+  'TrafficEvents'
   'VisitRateLimit'
 ]
 
@@ -46,6 +47,12 @@ param aiLocation = 'eastus'
 
 // DNS
 param dnsZoneName = 'cloudshiftlabs.net'
+
+// Security monitoring for both sites (new resources, created by the first deploy)
+param logWorkspaceName = 'cloudshift-logs'
+param appInsightsName = 'cloudshift-insights'
+param monitoringLocation = 'eastus'
+param alertEmail = readEnvironmentVariable('ALERT_EMAIL', '')
 
 // Guardrails
 param allowedLocations = [

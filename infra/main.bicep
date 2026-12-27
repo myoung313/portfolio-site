@@ -50,6 +50,19 @@ param requiredTagName string
 @description('Resource types blocked by the cost guardrail.')
 param blockedResourceTypes array
 
+@description('Log Analytics workspace that receives both sites\' security logs.')
+param logWorkspaceName string
+
+@description('Application Insights resource both sites report to.')
+param appInsightsName string
+
+@description('Region for the monitoring resources.')
+param monitoringLocation string
+
+@description('Email for attack alerts. Empty = no alert. Set from the ALERT_EMAIL GitHub secret.')
+@secure()
+param alertEmail string = ''
+
 // ---------- Resources ----------
 
 module web 'modules/staticWebApp.bicep' = {
@@ -99,6 +112,17 @@ module dns 'modules/dns.bicep' = {
   }
 }
 
+module monitoring 'modules/monitoring.bicep' = {
+  name: 'monitoring'
+  params: {
+    workspaceName: logWorkspaceName
+    appInsightsName: appInsightsName
+    location: monitoringLocation
+    alertEmail: alertEmail
+    tags: tags
+  }
+}
+
 module guardrails 'modules/policies.bicep' = {
   name: 'guardrails'
   params: {
@@ -116,3 +140,4 @@ output siteLocation string = web.outputs.location
 output tableEndpoint string = storage.outputs.tableEndpoint
 output dnsNameServers array = dns.outputs.nameServers
 output policyAssignments array = guardrails.outputs.assignmentNames
+output monitoringAlertOn bool = monitoring.outputs.alertOn

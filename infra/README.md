@@ -9,10 +9,12 @@ Everything cloudshiftlabs.net runs on in Azure, written in **Bicep**, checked wi
 | `main.bicep` | Entry point. Deploys everything below into the resource group `rg-porfolio`. |
 | `main.bicepparam` | The values for the live site: names, regions, tags, table list, guardrail settings. No secrets. |
 | `modules/staticWebApp.bicep` | Static Web App `portfolio-site` (Free plan, Central US). Referenced as existing and tagged, so its GitHub link and settings are never rewritten. |
-| `modules/storage.bicep` | Storage account `cloudshiftcontact` plus the 19 tables the API uses, hardened to HTTPS only, TLS 1.2 and no public blob access. |
+| `modules/storage.bicep` | Storage account `cloudshiftcontact` plus the 20 tables the API uses, hardened to HTTPS only, TLS 1.2 and no public blob access. |
 | `modules/cognitive.bicep` | The free (F0) Content Safety and Language accounts that screen comments. |
 | `modules/dns.bicep` | The public Azure DNS zone `cloudshiftlabs.net`. |
 | `modules/policies.bicep` | Six built-in Azure Policy guardrails (below). |
+| `modules/monitoring.bicep` | Security monitoring for both sites: Log Analytics workspace, Application Insights, and the attack email alert. |
+| `kql/` | The alert query and ready-to-paste hunting queries. |
 | `budget.bicep` | The `monthly-cap` $50 budget with 10/50/80/100% and forecast alerts. Subscription scope, deployed by hand. |
 | `scripts/inventory.sh` | Read-only list of what's live in the resource group (names, regions, SKUs, storage settings). |
 | `scripts/whatif-guard.sh` | Stops a deploy if what-if would delete anything or create a second copy of a core resource. |
@@ -48,6 +50,34 @@ merge to main ─► lint ─► what-if preview ─► ⏸ approval (environmen
 * **Custom domains** (apex + www on the Static Web App). They're validated already; re-declaring them can restart validation and take the site offline for a while.
 * **DNS records** (MX, SPF, DKIM, DMARC, validation TXT). One wrong value breaks email. They'll move into code one record at a time, each checked with what-if.
 * **The budget** is in `budget.bicep` but deployed by hand, because it lives at subscription scope and the GitHub identity only has rights on `rg-porfolio` (least privilege).
+
+## Traffic monitoring (cloudshiftlabs.net and watchpostit.com)
+
+```
+visitor ─► Static Web App ─► real page (served directly, only counted in Azure Metrics)
+                         ├─► /api/...            ─┐
+                         └─► address not found ───┴► traffic monitor ─► TrafficEvents table ─► /admin-portal/traffic/
+                                                                    └► Log Analytics ─► KQL hunting + email alert
+```
+
+* **What it sees:** every API call, and every GET for an address that doesn't exist (where scanners land).
+* **What it can't see on the Free plan:** individual views of real pages, the contents of form posts, and POSTs to
+  addresses that don't exist (Azure answers those itself). Seeing everything needs Azure Front Door ($35/month base fee).
+* **Privacy:** IP address and browser are kept only for suspicious requests. Everything is deleted after 30 days.
+* **Flood limits:** 60 records a minute per visitor, 600 per server, and a 0.1 GB daily cap on logs.
+
+### Turning it on
+
+1. Azure portal → **Subscriptions** → your subscription → **Settings → Resource providers**. Search for and **Register**
+   `Microsoft.OperationalInsights`, `Microsoft.Insights` and `Microsoft.AlertsManagement`. (The GitHub identity can't do this step.)
+2. GitHub → **Settings → Secrets and variables → Actions → New repository secret**: name `ALERT_EMAIL`, value = where alerts should go.
+3. Merge, then approve the **Infrastructure (Bicep)** run.
+4. Azure portal → **Application Insights → cloudshift-insights → Overview** → copy the **Connection String**. Add it as
+   `APPLICATIONINSIGHTS_CONNECTION_STRING` in the environment variables of **both** Static Web Apps.
+5. Storage account `cloudshiftcontact` → **Storage browser → Tables → TrafficEvents → ... → Generate SAS**: permission **Add** only,
+   HTTPS only, expiry one year out. Copy the **SAS URL** into the Watchpost Static Web App as `TRAFFIC_TABLE_SAS_URL`.
+   Put a reminder in your calendar to renew it.
+6. Test: `node api/scripts/sample-traffic.js https://cloudshiftlabs.net` (harmless), then open `/admin-portal/traffic/`.
 
 ---
 
@@ -161,4 +191,4 @@ az deployment sub what-if --location eastus \
 
 ## Cost
 
-$0. Policy assignments, what-if, deployments and OIDC sign-in are free. The resources described are the same Free/F0/pay-per-use ones that already exist.
+Close to $0. Policy assignments, what-if, deployments and OIDC sign-in are free. Logs stay inside the free 5 GB a month because of the daily cap. The attack alert is one 15-minute log search rule, a small monthly charge. The resources described are the same Free/F0/pay-per-use ones that already exist.
