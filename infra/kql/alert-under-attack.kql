@@ -1,0 +1,7 @@
+// One row per site that is under attack in the alert window (thresholds are filled in by Bicep).
+AppTraces
+| where Message has "TRAFFIC {"
+| extend e = parse_json(extract(@"TRAFFIC (\{.*\})", 1, Message))
+| where tostring(e.level) in ("odd", "probe", "attack")
+| summarize Attacks = countif(tostring(e.level) == "attack"), Flagged = count(), Sources = dcount(tostring(e.ip)) by Site = tostring(e.site)
+| where Attacks >= __ATTACKS__ or Flagged >= __FLAGGED__

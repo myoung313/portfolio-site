@@ -24,6 +24,7 @@ env:
   RESOURCE_GROUP: rg-porfolio
   TEMPLATE: infra/main.bicep
   PARAMS: infra/main.bicepparam
+  ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }} # who gets attack alerts; read by main.bicepparam
 
 jobs:
   lint:
