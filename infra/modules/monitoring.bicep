@@ -18,7 +18,7 @@ param location string
 @description('Most log data accepted per day, in GB, as text. 0.1 x 31 days = 3.1 GB, inside the free 5 GB.')
 param dailyCapGb string = '0.1'
 
-@description('Who gets the attack emails. Empty = no alert is created. Comes from a GitHub secret, never committed.')
+@description('Who gets the attack emails; separate several with commas. Empty = no alert is created. Comes from a GitHub secret, never committed.')
 @secure()
 param alertEmail string = ''
 
@@ -30,6 +30,8 @@ param flaggedThreshold int = 50
 
 @description('Tags applied to every resource.')
 param tags object
+
+var alertEmails = filter(map(split(alertEmail, ','), e => trim(e)), e => !empty(e))
 
 resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: workspaceName
@@ -58,7 +60,7 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   }
 }
 
-resource emailMe 'Microsoft.Insights/actionGroups@2023-01-01' = if (!empty(alertEmail)) {
+resource emailMe 'Microsoft.Insights/actionGroups@2023-01-01' = if (!empty(alertEmails)) {
   name: 'site-attack-email'
   location: 'global'
   tags: tags
@@ -66,16 +68,16 @@ resource emailMe 'Microsoft.Insights/actionGroups@2023-01-01' = if (!empty(alert
     groupShortName: 'SiteAttack'
     enabled: true
     emailReceivers: [
-      {
-        name: 'owner'
-        emailAddress: alertEmail
+      for (email, i) in alertEmails: {
+        name: 'owner-${i + 1}'
+        emailAddress: email
         useCommonAlertSchema: true
       }
     ]
   }
 }
 
-resource attackAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (!empty(alertEmail)) {
+resource attackAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (!empty(alertEmails)) {
   name: 'site-under-attack'
   location: location
   tags: tags

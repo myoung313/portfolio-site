@@ -70,7 +70,7 @@ visitor ─► Static Web App ─► real page (served directly, only counted in
 
 1. Azure portal → **Subscriptions** → your subscription → **Settings → Resource providers**. Search for and **Register**
    `Microsoft.OperationalInsights`, `Microsoft.Insights` and `Microsoft.AlertsManagement`. (The GitHub identity can't do this step.)
-2. GitHub → **Settings → Secrets and variables → Actions → New repository secret**: name `ALERT_EMAIL`, value = where alerts should go.
+2. GitHub → **Settings → Secrets and variables → Actions → New repository secret**: name `ALERT_EMAIL`, value = where alerts should go (separate several addresses with commas).
 3. Merge, then approve the **Infrastructure (Bicep)** run.
 4. Azure portal → **Application Insights → cloudshift-insights → Overview** → copy the **Connection String**. Add it as
    `APPLICATIONINSIGHTS_CONNECTION_STRING` in the environment variables of **both** Static Web Apps.
