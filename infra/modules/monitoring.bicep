@@ -122,4 +122,3 @@ resource attackAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (!
 
 output workspaceName string = workspace.name
 output appInsightsName string = appInsights.name
-output alertOn bool = !empty(alertEmail)

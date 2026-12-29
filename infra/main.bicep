@@ -140,4 +140,3 @@ output siteLocation string = web.outputs.location
 output tableEndpoint string = storage.outputs.tableEndpoint
 output dnsNameServers array = dns.outputs.nameServers
 output policyAssignments array = guardrails.outputs.assignmentNames
-output monitoringAlertOn bool = monitoring.outputs.alertOn
