@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KeyCard: a Power Apps onboarding &amp; offboarding app | CloudShift Labs</title>
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
+<meta name="theme-color" content="#141C33" />
+<meta name="description" content="KeyCard is a Power Apps app for secure onboarding and offboarding: auto-built checklists, manager approval in Teams, and a full audit trail. Built by CloudShift Labs." />
+<meta property="og:site_name" content="CloudShift Labs" />
+<meta property="og:title" content="KeyCard: secure onboarding &amp; offboarding in Power Apps" />
+<meta property="og:image" content="https://cloudshiftlabs.net/assets/brand/og.png" />
+<style>
+:root{--navy:#141C33;--navy2:#1B2440;--card:#232E52;--line:#2F3B63;--gold:#F5B700;--text:#E8ECF5;--muted:#A9B2C8;--ok:#3DDC97;--bad:#FF6B6B;--pa:#742774;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--navy);color:var(--text);line-height:1.6}
+a{color:var(--gold);text-decoration:none}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:10;background:rgba(20,28,51,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{font-weight:700;letter-spacing:.04em;color:var(--text);display:inline-flex;align-items:center;gap:10px}
+.logo img{width:30px;height:30px}.logo span{color:var(--gold)}
+.btn{display:inline-block;background:var(--gold);color:var(--navy);font-weight:600;padding:12px 22px;border-radius:10px;transition:transform .15s,box-shadow .15s;border:0;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,183,0,.25)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.eyebrow{color:var(--gold);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem}
+section{padding:80px 0}section.alt{background:var(--navy2)}
+.head{text-align:center;margin-bottom:44px}.head h2{font-size:2rem;margin-top:8px}.head p{color:var(--muted);max-width:640px;margin:10px auto 0}
+.chips span{display:inline-block;background:rgba(245,183,0,.12);color:var(--gold);border-radius:99px;padding:2px 10px;font-size:.78rem;margin:0 6px 6px 0}
+
+/* HERO */
+.hero{padding:70px 0 80px;background:radial-gradient(ellipse at top,#2a2f5e 0%,var(--navy) 65%);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(2.1rem,4.6vw,3.2rem);line-height:1.12;margin:14px 0 16px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p.lede{color:var(--muted);font-size:1.12rem;max-width:520px;margin-bottom:26px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.tryhint{margin-top:22px;color:var(--muted);font-size:.88rem;display:flex;align-items:center;gap:8px}
+.tryhint b{color:var(--gold);animation:nudge 1.6s ease-in-out infinite;display:inline-block}
+@keyframes nudge{50%{transform:translateX(6px)}}
+
+/* PHONE + APP */
+.stage{position:relative;display:grid;place-items:center}
+.keycard-float{position:absolute;left:-30px;top:60px;width:120px;height:76px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#ffd65a);color:var(--navy);font-weight:800;font-size:.72rem;padding:10px;box-shadow:0 14px 30px rgba(0,0,0,.4);transform:rotate(-14deg);animation:float 5s ease-in-out infinite;z-index:2}
+.keycard-float i{display:block;width:26px;height:18px;border-radius:4px;background:rgba(20,28,51,.25);margin-top:8px}
+@keyframes float{50%{transform:rotate(-8deg) translateY(-12px)}}
+.phone{width:300px;height:610px;border-radius:44px;background:#0b1020;padding:12px;box-shadow:0 0 0 2px #39436a,0 30px 70px rgba(0,0,0,.55),0 0 80px rgba(116,39,116,.35);position:relative;z-index:1}
+.phone::before{content:"";position:absolute;top:18px;left:50%;width:90px;height:22px;margin-left:-45px;background:#0b1020;border-radius:12px;z-index:5}
+.app{text-align:left;width:100%;height:100%;border-radius:34px;overflow:hidden;background:#f4f5fb;color:#1d2340;position:relative;font-size:13px}
+.bar{background:var(--navy);color:#fff;padding:42px 16px 14px;display:flex;align-items:center;gap:10px}
+.bar .back{cursor:pointer;opacity:.8;font-size:18px;width:20px}
+.bar h4{font-size:15px;flex:1}.bar small{display:block;font-weight:400;opacity:.7;font-size:11px}
+.bar .kc{width:26px;height:18px;border-radius:4px;background:var(--gold)}
+.scr{position:absolute;inset:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;background:#f4f5fb;overflow:clip}
+.scr.off-r{transform:translateX(100%)}.scr.off-l{transform:translateX(-30%);opacity:0}
+.tabs{display:flex;margin:12px 14px 6px;background:#e4e7f2;border-radius:10px;padding:3px}
+.tabs span{flex:1;text-align:center;padding:5px;border-radius:8px;font-size:12px;font-weight:600;color:#59607a}
+.tabs span.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.person{display:flex;align-items:center;gap:10px;background:#fff;margin:8px 14px;padding:11px 12px;border-radius:12px;box-shadow:0 1px 3px rgba(20,28,51,.08);cursor:pointer;transition:transform .15s}
+.person:hover{transform:scale(1.02)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.person .nm{flex:1;line-height:1.25}.person .nm b{display:block;font-size:13px}.person .nm small{color:#6b7290;font-size:11px}
+.pill{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px}
+.pill.on{background:#e3f1ff;color:#1565c0}.pill.offb{background:#ffe9e9;color:#c62828}.pill.done{background:#dcf7ea;color:#1b7a4c}
+.mini{height:4px;background:#e4e7f2;border-radius:4px;margin-top:5px;overflow:hidden}.mini i{display:block;height:100%;background:var(--gold)}
+.fab{position:absolute;right:16px;bottom:18px;width:46px;height:46px;border-radius:50%;background:var(--gold);color:var(--navy);font-size:24px;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25);font-weight:700}
+.ring{display:flex;align-items:center;gap:14px;background:#fff;margin:12px 14px;padding:12px;border-radius:14px}
+.ring svg{width:58px;height:58px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7}.ring .bg{stroke:#e4e7f2}.ring .fg{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .5s}
+.ring b{font-size:15px;display:block}.ring small{color:#6b7290;font-size:11px}
+.task{display:flex;align-items:center;gap:10px;background:#fff;margin:6px 14px;padding:10px 12px;border-radius:11px;cursor:pointer;user-select:none;transition:background .2s}
+.task .bx{width:20px;height:20px;border-radius:6px;border:2px solid #c4c9db;display:grid;place-items:center;flex:none;transition:all .2s;color:#fff;font-size:12px;font-weight:800}
+.task.done .bx{background:var(--ok);border-color:var(--ok);animation:pop .3s}
+.task.done span.t{color:#8a90a8;text-decoration:line-through}
+.task small{display:block;color:#8a90a8;font-size:10px}
+.task .who{margin-left:auto;font-size:10px;color:#6b7290;background:#eef0f7;border-radius:6px;padding:2px 6px}
+@keyframes pop{50%{transform:scale(1.35)}}
+.granted{position:absolute;inset:0;background:rgba(20,28,51,.82);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .3s;z-index:6}
+.granted.show{opacity:1;pointer-events:auto}
+.granted .gc{text-align:center;color:#fff}
+.reader{width:120px;height:150px;margin:0 auto 14px;border-radius:16px;background:#2a3358;position:relative;border:2px solid #3f4a7a}
+.reader .led{position:absolute;top:14px;left:50%;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:#555;transition:background .2s .9s,box-shadow .2s .9s}
+.granted.show .reader .led{background:var(--ok);box-shadow:0 0 14px var(--ok)}
+.reader .slot{position:absolute;top:44px;left:18px;right:18px;height:6px;background:#111;border-radius:3px}
+.reader .card{position:absolute;left:20px;width:80px;height:52px;border-radius:8px;background:linear-gradient(135deg,var(--gold),#ffd65a);top:-80px;transition:top .7s cubic-bezier(.3,1.4,.6,1) .2s}
+.granted.show .reader .card{top:56px}
+.granted h5{font-size:18px}.granted p{font-size:12px;opacity:.8;max-width:200px;margin:4px auto 12px}
+.granted button{background:var(--gold);border:0;border-radius:8px;padding:7px 14px;font-weight:700;color:var(--navy);cursor:pointer}
+.conf{position:absolute;width:8px;height:12px;top:-10px;z-index:7;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(640px) rotate(540deg);opacity:.2}}
+.lockbtn{margin:10px 14px;background:var(--bad);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:800;font-size:14px;width:calc(100% - 28px);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 16px rgba(255,107,107,.35)}
+.lockbtn:disabled{opacity:.5;cursor:default}
+.task.due{box-shadow:inset 4px 0 0 var(--bad);animation:pop .3s}
+.task.run .bx{border-color:var(--gold);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.slam{position:absolute;left:50%;top:44%;font-size:90px;transform:translate(-50%,-50%) scale(3);opacity:0;z-index:6;pointer-events:none}
+.slam.go{animation:slam .6s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes slam{to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.slam.fade{transition:opacity .5s .9s;opacity:0!important}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.toast{position:absolute;left:12px;right:12px;top:40px;opacity:0;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;transform:translateY(-180%);transition:transform .45s cubic-bezier(.2,1.3,.4,1),opacity .2s;z-index:8;font-size:11px}
+.toast.show{transform:none;opacity:1}
+.toast .ti{width:28px;height:28px;border-radius:7px;background:#5b5fc7;color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.toast b{display:block;font-size:12px}
+
+/* PROBLEM */
+.prob{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.pc .em{font-size:1.7rem}.pc h3{margin:8px 0 6px;font-size:1.1rem}.pc p{color:var(--muted);font-size:.93rem}
+
+/* ARCH */
+.arch{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:30px 10px 10px}
+.arch::before{content:"";position:absolute;left:12%;right:12%;top:68px;height:3px;background:repeating-linear-gradient(90deg,var(--line) 0 10px,transparent 10px 18px)}
+.node{text-align:center;position:relative;z-index:1}
+.node .ic{width:76px;height:76px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;font-size:2rem;background:var(--card);border:2px solid var(--line);transition:all .3s}
+.node b{display:block}.node span{color:var(--muted);font-size:.85rem;display:block;max-width:200px;margin:0 auto}
+.node.hot .ic{border-color:var(--gold);box-shadow:0 0 0 8px rgba(245,183,0,.15);transform:translateY(-4px)}
+.dotp{position:absolute;top:61px;width:16px;height:16px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold);left:12%;z-index:2;animation:travel 6s ease-in-out infinite}
+@keyframes travel{0%{left:12%}30%{left:37%}60%{left:62%}90%,100%{left:87%}}
+.licnote{margin:30px auto 0;max-width:720px;text-align:center;background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.35);color:#bff3dc;border-radius:12px;padding:12px 16px;font-size:.92rem}
+
+/* SKILLS */
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.sk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;transition:transform .15s,border-color .15s}
+.sk:hover{transform:translateY(-4px);border-color:var(--gold)}
+.sk h3{font-size:1rem;margin-bottom:6px}.sk p{color:var(--muted);font-size:.88rem}
+.sk code{display:block;margin-top:10px;background:#0a1430;border-radius:8px;padding:8px 10px;font-size:.75rem;color:#9fd3ff;white-space:pre-wrap;font-family:Consolas,monospace}
+
+/* GALLERY + VIDEO */
+.shots{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px}
+.shot{background:#0a1430;border:2px dashed var(--line);border-radius:14px;aspect-ratio:16/10;display:grid;place-items:center;color:var(--muted);font-size:.85rem;text-align:center;padding:10px}
+.shot.big{grid-row:span 2;aspect-ratio:auto}
+.more{display:grid;grid-template-columns:1.4fr 1fr;gap:26px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.more video{width:100%;aspect-ratio:16/9;border-radius:10px;background:#0a1430}
+.more h3{font-size:1.3rem;margin:6px 0 8px}.more p{color:var(--muted);margin-bottom:14px}
+.real{display:grid;grid-template-columns:1fr;gap:22px}
+.real figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;overflow:hidden}
+.real img,.real video{display:block;width:100%;border-radius:8px;background:#0a1430}
+.real img+img{margin-top:8px}
+.real figcaption{color:var(--muted);font-size:.85rem;padding:8px 4px 2px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
+.phase2{margin:26px auto 0;max-width:820px;background:rgba(245,183,0,.08);border:1px solid rgba(245,183,0,.35);color:#f7e2a6;border-radius:12px;padding:12px 16px;font-size:.92rem}
+.contact{text-align:center}
+.contact .box{background:linear-gradient(135deg,#2A3558,#1B2440);border:1px solid var(--line);border-radius:20px;padding:50px 28px}
+.contact h2{font-size:2rem;margin-bottom:10px}.contact p{color:var(--muted);max-width:560px;margin:0 auto 24px}
+footer{padding:30px 0;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+.mockflag{position:fixed;bottom:12px;left:12px;background:#ff6b6b;color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;z-index:99}
+
+@media (max-width:860px){
+ .hero .wrap{grid-template-columns:1fr;text-align:center}.hero p.lede{margin:0 auto 26px}.hero .cta,.tryhint{justify-content:center}
+ .keycard-float{left:6%}
+ .keycard-float{left:2%;top:-10px;width:92px;height:58px;font-size:.6rem}.stage{margin-top:20px}
+ .prob{grid-template-columns:1fr}
+ .tryhint{display:none}
+ .arch{grid-template-columns:1fr;gap:22px;padding-left:10px}.node{display:grid;grid-template-columns:64px 1fr;gap:0 14px;text-align:left;align-items:center}.node .ic{width:64px;height:64px;margin:0;grid-row:span 2}.node b{grid-column:2;align-self:end}.node span{margin:0;grid-column:2;align-self:start;max-width:none}.arch::before{left:41px;right:auto;top:40px;bottom:40px;width:3px;height:auto;background:repeating-linear-gradient(180deg,var(--line) 0 10px,transparent 10px 18px)}
+ .dotp{display:none}
+ .shots{grid-template-columns:1fr 1fr}.shot.big{grid-column:span 2;grid-row:auto;aspect-ratio:16/10}
+ .more{grid-template-columns:1fr}
+ .gal{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="/"><img src="/assets/brand/logo-icon.svg" alt="">CloudShift <span>Labs</span></a>
+  <a class="btn" href="/#contact" style="padding:8px 16px;font-size:.9rem">Let's talk</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Power Platform project</div>
+    <h1>KeyCard: <em>no one keeps the keys</em> after they leave.</h1>
+    <p class="lede">A Power Apps app that walks small businesses through secure onboarding and offboarding. Every new hire gets MFA and the right access on day one. Every departure gets a manager-approved lockout checklist, with a full audit trail.</p>
+    <div class="cta"><a class="btn" href="#demo-video">Watch the walkthrough</a><a class="btn ghost" href="#how">How it's built</a></div>
+    <div class="tryhint"><span>Try it: tap a person in the phone</span> <b class="arw">→</b></div>
+    <div class="chips" style="margin-top:18px"><span>Canvas app</span><span>Power Fx</span><span>SharePoint lists</span><span>Power Automate</span><span>Teams</span></div>
+  </div>
+
+  <div class="stage">
+    <div class="keycard-float">KEYCARD<i></i></div>
+    <div class="phone"><div class="app" id="app">
+      <div class="toast" id="toast"><div class="ti">T</div><div><b>Teams · KeyCard bot</b><span id="toastTxt">Manager approved Priya's offboarding</span></div></div>
+
+      <!-- HOME -->
+      <div class="scr" id="s-home">
+        <div class="bar"><span class="kc"></span><h4>KeyCard<small>Demo Bakery · 3 people</small></h4><span>🔔</span></div>
+        <div class="tabs"><span class="on">All</span><span>Joining</span><span>Leaving</span></div>
+        <div class="person" data-go="on"><div class="av" style="background:#1565c0">JL</div><div class="nm"><b>Jordan Lee</b><small>Starts Mon · Front counter</small><div class="mini"><i id="jMini" style="width:33%"></i></div></div><span class="pill on">Joining</span></div>
+        <div class="person" data-go="off"><div class="av" style="background:#c62828">PS</div><div class="nm"><b>Priya Shah</b><small>Last day today · Bookkeeping</small><div class="mini"><i id="pMini" style="width:0%"></i></div></div><span class="pill offb">Leaving</span></div>
+        <div class="person"><div class="av" style="background:#1b7a4c">SO</div><div class="nm"><b>Sam Ortiz</b><small>Onboarded Nov 18</small><div class="mini"><i style="width:100%;background:var(--ok)"></i></div></div><span class="pill done">Done</span></div>
+        <div class="fab">+</div>
+      </div>
+
+      <!-- ONBOARD -->
+      <div class="scr off-r" id="s-on">
+        <div class="bar"><span class="back" data-back>‹</span><h4>Jordan Lee<small>Onboarding checklist</small></h4></div>
+        <div class="ring"><svg viewBox="0 0 60 60"><circle class="bg" cx="30" cy="30" r="24"/><circle class="fg" id="ringFg" cx="30" cy="30" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg><div><b id="ringTxt">2 of 6 done</b><small>Tap a step to tick it off</small></div></div>
+        <div id="onList"></div>
+        <div class="granted" id="granted"><div class="gc"><div class="reader"><span class="led"></span><span class="slot"></span><span class="card"></span></div><h5>Access granted</h5><p>Jordan is set up securely. Manager notified in Teams.</p><button data-back>Back to team</button></div></div>
+      </div>
+
+      <!-- OFFBOARD -->
+      <div class="scr off-r" id="s-off">
+        <div class="bar"><span class="back" data-back>‹</span><h4>Priya Shah<small>Offboarding · last day today</small></h4></div>
+        <button class="lockbtn" id="lockBtn">🔒 Lock out now</button>
+        <div id="offList"></div>
+        <div class="slam" id="slam">🔒</div>
+      </div>
+    </div></div>
+  </div>
+</div></header>
+
+<section class="alt"><div class="wrap">
+  <div class="head"><div class="eyebrow">The problem</div><h2>Small teams lose track of who has access</h2><p>Without IT staff, joiners and leavers get handled from memory. KeyCard turns that into a checklist nobody can skip.</p></div>
+  <div class="prob">
+    <div class="pc"><div class="em">🚪</div><h3>Ex-staff keep the keys</h3><p>Accounts stay active, shared passwords stay the same, and email keeps forwarding after someone leaves.</p></div>
+    <div class="pc"><div class="em">🧩</div><h3>New hires start unprotected</h3><p>MFA gets "set up later", laptops skip Intune, and people get added to the wrong groups.</p></div>
+    <div class="pc"><div class="em">🧾</div><h3>No record for insurers</h3><p>Cyber insurance forms ask how you remove access. A timestamped log answers that in one click.</p></div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="head"><div class="eyebrow">How it's built</div><h2>Built with tools the business already pays for</h2><p>Each tap in the app writes to a SharePoint list. A Power Automate flow takes it from there.</p></div>
+  <div class="arch" id="arch">
+    <span class="dotp"></span>
+    <div class="node"><div class="ic">📱</div><b>Canvas app</b><span>Power Fx screens for phone and desktop</span></div>
+    <div class="node"><div class="ic">📋</div><b>SharePoint lists</b><span>People, Tasks, and Audit Log lists</span></div>
+    <div class="node"><div class="ic">⚡</div><b>Power Automate</b><span>Builds each checklist and asks the manager to approve offboarding</span></div>
+    <div class="node"><div class="ic">💬</div><b>Teams</b><span>Approve or reject the lockout, then a Flow bot message confirms it</span></div>
+  </div>
+  <div class="licnote">✅ Runs on Microsoft 365 Business Premium using standard connectors only, so there are no extra Power Apps licenses to buy.</div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="head"><div class="eyebrow">Skills on show</div><h2>What went into it</h2></div>
+  <div class="skills">
+    <div class="sk"><h3>🧠 Power Fx logic</h3><p>Live progress bars, a 6-of-6 "Access granted" moment, and a lockout button that only shows for leavers.</p><code>With({t: Filter(Tasks, Person.Id = ThisItem.ID)},
+  CountRows(Filter(t, Done)) / CountRows(t))</code></div>
+    <div class="sk"><h3>🗂️ Data modeling</h3><p>Three related SharePoint lists (People, Tasks, AuditLog) joined by a lookup column, with choice columns for joiner/leaver status.</p></div>
+    <div class="sk"><h3>⚡ Approval flows</h3><p>Pressing Start lockout sends a Power Automate approval to the manager in Teams. Approving it posts a confirmation from the Flow bot.</p></div>
+    <div class="sk"><h3>📝 Audit trail</h3><p>Every tick, untick, and lockout writes what changed, who did it, and when to an AuditLog list.</p></div>
+    <div class="sk"><h3>🤖 Automation</h3><p>Add a person and a flow builds their 6-step checklist on its own, onboarding or offboarding.</p></div>
+    <div class="sk"><h3>🛡️ Security mindset</h3><p>The checklists come straight from my M365 security work: MFA, Intune, mailbox handoff, and session revoke.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head"><div class="eyebrow">See it for real</div><h2 id="demo-video">Screenshots and walkthrough</h2><p>The phone above is an interactive web copy. Everything below was captured from the real app running in my own Microsoft 365 tenant, with sample people.</p></div>
+  <div class="real">
+    <figure class="vid"><video controls preload="none" playsinline poster="/powerapps/media/walkthrough-poster.jpg" aria-label="Walkthrough of the real KeyCard app"><source src="/powerapps/media/keycard-walkthrough.mp4" type="video/mp4"></video><figcaption>60-second walkthrough: checklist, lockout, Teams approval</figcaption></figure>
+    <div class="gal">
+      <figure><img src="/powerapps/media/home.jpg" alt="KeyCard home screen with three sample people and progress bars" loading="lazy"><figcaption>Home: every joiner and leaver with live progress</figcaption></figure>
+      <figure><img src="/powerapps/media/checklist.jpg" alt="Jordan Lee onboarding checklist, 3 of 6 done" loading="lazy"><figcaption>Onboarding checklist, built by a flow</figcaption></figure>
+      <figure><img src="/powerapps/media/access-granted.jpg" alt="Access granted overlay" loading="lazy"><figcaption>6 of 6 done: Access granted</figcaption></figure>
+      <figure><img src="/powerapps/media/lockout-started.jpg" alt="Priya Shah offboarding with Start lockout button and confirmation banner" loading="lazy"><figcaption>Start lockout sends the approval</figcaption></figure>
+      <figure><img src="/powerapps/media/teams-request.jpg" alt="Teams approval request: Offboard Priya Shah" loading="lazy"><img src="/powerapps/media/teams-approve.jpg" alt="Approve and Reject buttons in Teams" loading="lazy"><figcaption>The manager approves in Teams</figcaption></figure>
+      <figure><img src="/powerapps/media/auditlog.jpg" alt="SharePoint AuditLog list with completed, reopened and lockout rows" loading="lazy"><figcaption>Every action lands in the AuditLog</figcaption></figure>
+    </div>
+  </div>
+  <div class="phase2">🔭 <b>Phase 2: Graph automation.</b> Today the lockout steps (block sign-in, revoke sessions, and so on) are tracked tasks someone ticks off. The next version runs them through Microsoft Graph, which needs a premium connector.</div>
+  <div class="more" style="margin-top:40px">
+    <video controls preload="none" playsinline poster="/assets/video/phish-or-legit-poster.jpg"><source src="/assets/video/phish-or-legit-demo.mp4" type="video/mp4"></video>
+    <div><div class="chips"><span>Power Apps</span><span>Security awareness</span></div><h3>🎣 Also built in Power Apps: Phish or Legit?</h3><p>A phishing-awareness game with a 15-second timer, instant feedback, and streaks. KeyCard's onboarding checklist links to it as the security training step.</p><a class="btn" href="/phish/">Play the web version</a></div>
+  </div>
+</div></section>
+
+<section class="contact"><div class="wrap"><div class="box">
+  <h2>Want an app like this for your team?</h2>
+  <p>I build Power Apps that fit how small businesses actually work, on the Microsoft 365 licenses you already have.</p>
+  <a class="btn" href="/#contact">Tell me what you need</a>
+</div></div></section>
+<footer>© 2026 CloudShift Labs · Demo uses sample people. · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const onTasks=[["Create account","Entra ID","Taz",1],["Assign Business Premium license","","Taz",1],["Require MFA","Authenticator app","Jordan",0],["Add to Front Counter group","Teams + SharePoint","Taz",0],["Enroll laptop in Intune","","Jordan",0],["Finish security training","Phish or Legit?","Jordan",0]];
+const offTasks=["Block sign-in","Revoke all sessions","Remove MFA methods","Convert mailbox to shared","Transfer OneDrive files","Wipe company data from phone"];
+function renderOn(){ $('#onList').innerHTML=onTasks.map((t,i)=>`<div class="task${t[3]?' done':''}" data-i="${i}"><span class="bx">${t[3]?'✓':''}</span><span class="t">${t[0]}${t[1]?`<small>${t[1]}</small>`:''}</span><span class="who">${t[2]}</span></div>`).join(''); updRing(); }
+function updRing(){ const d=onTasks.filter(t=>t[3]).length; $('#ringFg').style.strokeDashoffset=150.8*(1-d/6); $('#ringTxt').textContent=`${d} of 6 done`; $('#jMini').style.width=(d/6*100)+'%'; if(d===6) setTimeout(grant,350); }
+function renderOff(){ $('#offList').innerHTML=offTasks.map((t,i)=>`<div class="task" id="o${i}"><span class="bx"></span><span class="t">${t}</span><span class="who">Taz</span></div>`).join(''); }
+function go(id){ ['s-home','s-on','s-off'].forEach(s=>{const el=$('#'+s); el.classList.remove('off-r','off-l'); if(s!==id) el.classList.add(s==='s-home'?'off-l':'off-r');}); }
+function confetti(){ const a=$('#app'); for(let i=0;i<40;i++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'%';c.style.background=['#F5B700','#3DDC97','#5b9dff','#ff6b6b'][i%4];c.style.animationDelay=Math.random()*.4+'s';a.appendChild(c);setTimeout(()=>c.remove(),2200);} }
+function grant(){ $('#granted').classList.add('show'); setTimeout(confetti,900); }
+function toast(t){ $('#toastTxt').textContent=t; $('#toast').classList.add('show'); setTimeout(()=>$('#toast').classList.remove('show'),2600); }
+function lockout(){ const b=$('#lockBtn'); b.disabled=true; b.textContent='Waiting for manager…'; const s=$('#slam'); s.classList.remove('fade'); s.classList.add('go'); setTimeout(()=>{$('#app').classList.add('shake'); s.classList.add('fade');},550);
+  setTimeout(()=>{ toast("Manager approved Priya's offboarding in Teams"); b.textContent='🔒 6 steps due now · tap to tick'; },1300);
+  offTasks.forEach((_,i)=>setTimeout(()=>$('#o'+i).classList.add('due'),1500+i*180)); }
+let offDone=0;
+function tickOff(el){ if(!el.classList.contains('due')||el.classList.contains('done')) return; el.classList.add('done'); el.querySelector('.bx').textContent='✓'; offDone++; $('#pMini').style.width=(offDone/6*100)+'%';
+  if(offDone===6){ $('#lockBtn').textContent='✅ Priya is locked out · logged 4:12 PM'; toast('Priya Shah is fully offboarded. Audit log saved.'); } }
+document.addEventListener('click',e=>{ const p=e.target.closest('[data-go]'); if(p){ go(p.dataset.go==='on'?'s-on':'s-off'); if(p.dataset.go==='off') setTimeout(()=>toast("Manager approved Priya's offboarding"),500); return; }
+  if(e.target.closest('[data-back]')){ $('#granted').classList.remove('show'); go('s-home'); return; }
+  const t=e.target.closest('#onList .task'); if(t){ const i=+t.dataset.i; onTasks[i][3]=onTasks[i][3]?0:1; renderOn(); return; }
+  if(e.target.closest('#lockBtn')) lockout(); const o=e.target.closest('#offList .task'); if(o) tickOff(o); });
+// architecture node highlight synced to traveling dot
+const nodes=[...document.querySelectorAll('.node')]; let k=0; setInterval(()=>{nodes.forEach((n,i)=>n.classList.toggle('hot',i===k)); k=(k+1)%4;},1500);
+renderOn(); renderOff();
+// screenshot helpers
+window.__tickAll=()=>document.querySelectorAll('#offList .task').forEach(tickOff);
+window.__state=s=>{ if(s==='on'){go('s-on');} if(s==='granted'){go('s-on'); onTasks.forEach(t=>t[3]=1); renderOn();} if(s==='off'){go('s-off');} if(s==='locked'){go('s-off'); lockout();} };
+</script>
+</body>
+</html>

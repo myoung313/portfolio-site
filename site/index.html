@@ -98,6 +98,24 @@
     .feature .links { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
     @media (max-width:780px) { .feature { grid-template-columns:1fr; } }
 
+    .feature img { width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; border-radius:10px; display:block; }
+    .feature > * { min-width:0; }
+
+    /* Package analyzer card: ZIP opens into findings */
+    .ipa { background:#0a1430; border-radius:10px; padding:22px; }
+    .ipa-top { position:relative; overflow:hidden; border:1px dashed var(--line); border-radius:10px; padding:10px 14px; font-size:.85rem; }
+    .ipa-top .scan { position:absolute; inset:0 auto 0 0; width:70px; background:linear-gradient(90deg, transparent, rgba(245,183,0,.35), transparent); animation:ipa-scan 7s ease-in-out infinite; }
+    .ipa-nums { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0; }
+    .ipa-nums span { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:.78rem; line-height:1.35; color:var(--muted); }
+    .ipa-nums b { display:block; font-size:1.5rem; line-height:1.2; color:var(--gold); }
+    .ipa-bars { display:flex; align-items:flex-end; gap:6px; height:92px; border-bottom:1px solid var(--line); }
+    .ipa-bars i { flex:1; height:var(--h); background:var(--gold); border-radius:3px 3px 0 0; transform-origin:bottom; animation:ipa-grow 7s var(--d) ease-out infinite backwards; }
+    .ipa-bars .lo { background:#6C8CFF; }
+    .ipa-foot { font-size:.78rem; color:var(--muted); margin-top:8px; }
+    @keyframes ipa-scan { 0% { transform:translateX(-80px); } 28%,100% { transform:translateX(700px); } }
+    @keyframes ipa-grow { 0% { transform:scaleY(0); } 10%,100% { transform:scaleY(1); } }
+    @media (prefers-reduced-motion: reduce) { .ipa-top .scan { display:none; } .ipa-bars i { animation:none; } }
+
     /* IaC project card: animated deploy pipeline */
     .pipe { position:relative; display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:26px 6px 8px; background:#0a1430; border-radius:10px; }
     .pipe::before { content:""; position:absolute; left:10%; right:10%; top:47px; height:2px; background:var(--line); }
@@ -276,7 +294,7 @@
         <p>I'm a Systems Engineer III / Multi-Cloud Engineer with about five years in managed security services (MSSP). I've spent that time inside Microsoft 365, Entra ID, Intune, Defender and EDR/MDR tools, plus network security platforms like Meraki, FortiGate and SonicWall.</p>
         <p>CloudShift Labs is where I bring that experience to small businesses: the same controls larger companies rely on, sized and priced for a smaller team.</p>
         <div class="certs">
-          <span>SC-300</span><span>AZ-900</span><span>Cisco CyberOps Associate</span><span>CompTIA Network+</span>
+          <span>AZ-900</span><span>Cisco CyberOps Associate</span><span>CompTIA Network+</span><span>SC-300 (in progress)</span>
         </div>
         <div class="certs" style="margin-top:10px">
           <span>🎓 Associate degree in Cybersecurity</span><span>🎓 Associate degree in Informatics</span>
@@ -351,17 +369,40 @@
       <div class="head">
         <div class="eyebrow">Projects</div>
         <h2>Things I've built</h2>
-        <p>Pulled automatically from my GitHub, so this list stays up to date.</p>
+        <p>Newest first: hands-on builds with Microsoft 365, Power Platform and Azure.</p>
       </div>
       <article class="feature">
-        <video controls preload="none" playsinline poster="assets/video/phish-or-legit-poster.jpg" aria-label="Demo video of the Phish or Legit? game built in Power Apps">
-          <source src="assets/video/phish-or-legit-demo.mp4" type="video/mp4" />
+        <div class="ipa" role="img" aria-label="Illustration with made-up data: a ZIP file is unpacked into 14 findings to check first, 48 failed sign-ins, 9 suspicious connections and a timeline of findings">
+          <div class="ipa-top"><span class="zip">🗜️ investigation-package.zip</span><span class="scan"></span></div>
+          <div class="ipa-nums"><span><b>14</b>check first</span><span><b>48</b>failed sign-ins</span><span><b>9</b>suspicious connections</span></div>
+          <div class="ipa-bars"><i style="--h:100%;--d:2.0s"></i><i style="--h:25%;--d:2.1s"></i><i style="--h:0%;--d:0s"></i><i style="--h:0%;--d:0s"></i><i style="--h:50%;--d:2.3s"></i><i style="--h:0%;--d:0s"></i><i style="--h:0%;--d:0s"></i><i style="--h:50%;--d:2.5s"></i><i style="--h:25%;--d:2.6s"></i><i style="--h:25%;--d:2.8s" class="lo"></i></div>
+          <div class="ipa-foot">Findings over time · made-up sample data</div>
+        </div>
+        <div>
+          <div class="chips"><span>Defender</span><span>Azure Functions</span><span>KQL</span><span>Workbooks</span><span>Bicep</span><span>Power BI</span></div>
+          <h3>🔎 Investigation package analyzer</h3>
+          <p>Defender can collect a ZIP of evidence from a Windows computer, but reading it by hand is slow. Drop the ZIP in private Azure storage and this turns it into a Workbook: what to check first, how it spread, and where it connected. A Power BI report sums it up for managers.</p>
+          <p>Uploaders and viewers have separate roles, and an email alert fires if the emergency repair account changes anything. Tested end to end in Azure with a made-up package.</p>
+        </div>
+      </article>
+      <article class="feature">
+        <a href="https://watchpostit.com" target="_blank" rel="noopener"><img src="/assets/projects/watchpost-it.jpg" width="1200" height="675" loading="lazy" alt="Watchpost IT home page with its owl mascot and the headline We keep watch over your IT, so you can run your business" /></a>
+        <div>
+          <div class="chips"><span>Static Web Apps</span><span>Azure Functions</span><span>Communication Services</span><span>DMARC</span></div>
+          <h3>🦉 Watchpost IT</h3>
+          <p>A full business site on Azure, from the logo to the inbox. It has free security checks, a quote form that emails an alert for each request, and a private leads page behind sign-in. The domain's email is locked down with SPF, DKIM and a DMARC reject policy.</p>
+          <div class="links"><a class="btn" href="https://watchpostit.com" target="_blank" rel="noopener">Visit the site</a></div>
+        </div>
+      </article>
+      <article class="feature">
+        <video controls preload="none" playsinline poster="/powerapps/media/walkthrough-poster.jpg" aria-label="Walkthrough of the KeyCard onboarding and offboarding app built in Power Apps">
+          <source src="/powerapps/media/keycard-walkthrough.mp4" type="video/mp4" />
         </video>
         <div>
-          <div class="chips"><span>Power Apps</span><span>Security awareness</span></div>
-          <h3>🎣 Phish or Legit? in Power Apps</h3>
-          <p>A phishing-awareness game built in Microsoft Power Apps. Players get 15 seconds per email, instant feedback on every answer, and a score and streak to beat.</p>
-          <div class="links"><a class="btn" href="/phish/">Play the web version</a></div>
+          <div class="chips"><span>Power Apps</span><span>Power Automate</span><span>SharePoint</span><span>Teams</span></div>
+          <h3>🔑 KeyCard: secure onboarding &amp; offboarding</h3>
+          <p>A Power Apps app that builds each new hire's security checklist automatically, sends offboarding to the manager for approval in Teams, and logs every step to an audit trail.</p>
+          <div class="links"><a class="btn" href="/powerapps/">See the case study</a></div>
         </div>
       </article>
       <article class="feature">
@@ -379,6 +420,17 @@
           <p>Every Azure resource behind cloudshiftlabs.net is described in Bicep, with Azure Policy guardrails that block risky or costly changes. GitHub Actions signs in with OIDC, previews each change with what-if, and deploys only after I approve. On its first run the preview caught a change that would have cut the site's GitHub link, before anything went live.</p>
           <div class="iac-stats"><span><strong>6</strong> policy guardrails</span><span><strong>0</strong> stored secrets</span><span><strong>$0</strong>/month</span></div>
           <div class="links"><a class="btn" href="https://github.com/myoung313/portfolio-site/tree/main/infra" target="_blank" rel="noopener">See the code</a></div>
+        </div>
+      </article>
+      <article class="feature">
+        <video controls preload="none" playsinline poster="assets/video/phish-or-legit-poster.jpg" aria-label="Demo video of the Phish or Legit? game built in Power Apps">
+          <source src="assets/video/phish-or-legit-demo.mp4" type="video/mp4" />
+        </video>
+        <div>
+          <div class="chips"><span>Power Apps</span><span>Security awareness</span></div>
+          <h3>🎣 Phish or Legit? in Power Apps</h3>
+          <p>A phishing-awareness game built in Microsoft Power Apps. Players get 15 seconds per email, instant feedback on every answer, and a score and streak to beat.</p>
+          <div class="links"><a class="btn" href="/phish/">Play the web version</a></div>
         </div>
       </article>
       <div id="projects-grid" class="grid"><p class="meta">Loading projects…</p></div>
