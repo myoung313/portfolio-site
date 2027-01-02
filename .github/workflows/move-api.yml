@@ -47,7 +47,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy only the pages to a preview copy
+      - name: Make the test copies
+        run: |
+          mkdir -p v/one
+          echo '<!doctype html><title>Test</title>Test' > v/one/index.html
+          cp -r site v/nofallback
+          jq 'del(.navigationFallback)' site/staticwebapp.config.json > v/nofallback/staticwebapp.config.json
+      - name: One plain page
+        id: one
+        continue-on-error: true
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_ISLAND_08A474A10 }}
+          action: upload
+          app_location: v/one
+          api_location: ""
+          output_location: ""
+          skip_app_build: true
+      - name: The pages exactly as on main
+        id: full
+        continue-on-error: true
         uses: Azure/static-web-apps-deploy@v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_ISLAND_08A474A10 }}
@@ -56,6 +75,35 @@ jobs:
           api_location: ""
           output_location: ""
           skip_app_build: true
+      - name: The pages without the missing-page rule
+        id: nofallback
+        continue-on-error: true
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_ISLAND_08A474A10 }}
+          action: upload
+          app_location: v/nofallback
+          api_location: ""
+          output_location: ""
+          skip_app_build: true
+      - name: The pages exactly as on main again
+        id: again
+        continue-on-error: true
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_ISLAND_08A474A10 }}
+          action: upload
+          app_location: site
+          api_location: ""
+          output_location: ""
+          skip_app_build: true
+      - name: Results
+        run: |
+          echo "RESULT one-page ${{ steps.one.outcome }}"
+          echo "RESULT pages ${{ steps.full.outcome }}"
+          echo "RESULT pages-no-fallback ${{ steps.nofallback.outcome }}"
+          echo "RESULT pages-again ${{ steps.again.outcome }}"
+          [ "${{ steps.again.outcome }}" = success ]
       - name: Delete the preview copy
         if: always()
         uses: Azure/static-web-apps-deploy@v1
