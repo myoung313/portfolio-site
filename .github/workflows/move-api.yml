@@ -132,6 +132,9 @@ jobs:
           umask 077
           az staticwebapp appsettings list -g "$RG" -n "$SWA" --query properties -o json > "$RUNNER_TEMP/s.json"
           jq -e 'has("CONTACT_STORAGE_CONNECTION_STRING")' "$RUNNER_TEMP/s.json" > /dev/null
+          # deploy.sh has already set this one, straight from Azure
+          jq 'del(.APPLICATIONINSIGHTS_CONNECTION_STRING)' "$RUNNER_TEMP/s.json" > "$RUNNER_TEMP/t.json"
+          mv "$RUNNER_TEMP/t.json" "$RUNNER_TEMP/s.json"
           az functionapp config appsettings set -g "$RG" -n "$APP" --settings "@$RUNNER_TEMP/s.json" -o none
           rm "$RUNNER_TEMP/s.json"
 
