@@ -10,6 +10,6 @@ zip -qr "$zip_file" host.json package.json package-lock.json src node_modules
 # fails after a good deploy. check-live.sh tests the real site instead.
 if ! out=$(az functionapp deployment source config-zip -g "$1" -n "$2" --src "$zip_file" -o none 2>&1); then
   echo "$out"
-  echo "$out" | grep -q "Deployment was successful" || exit 1
+  grep -q "Deployment was successful" <<< "$out" || exit 1
 fi
 echo "API code deployed."
