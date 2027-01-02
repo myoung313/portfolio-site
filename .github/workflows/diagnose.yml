@@ -1,0 +1,46 @@
+name: Diagnose the API (temporary)
+on:
+  pull_request:
+    paths: [".github/workflows/diagnose.yml"]
+permissions:
+  contents: read
+  id-token: write
+env:
+  RG: rg-porfolio
+  SWA: portfolio-site
+jobs:
+  visitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: One request to each address
+        run: |
+          for h in https://cloudshiftlabs.net https://www.cloudshiftlabs.net https://zealous-island-08a474a10.3.azurestaticapps.net; do
+            for p in / /api/not-found /api/leaderboard /api/visits /api/portal/me; do
+              ( r=$(curl -sL -m 50 -o "/tmp/b$$$RANDOM" -D - -w 'RESULT %{http_code} %{time_total}s -> %{url_effective}' "$h$p" | tr -d '\r' | grep -iE '^(HTTP|location|RESULT|x-ms-middleware|x-azure-ref)' | cut -c1-160)
+                echo "== $h$p"; echo "$r" ) &
+            done; wait
+          done
+          curl -s -L -m 50 https://cloudshiftlabs.net/api/not-found | head -c 400
+  azure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Read the app's state (no values printed)
+        run: |
+          set +e
+          APP=$(az functionapp list -g "$RG" --query "[?starts_with(name,'cloudshift-api-')].name | [0]" -o tsv)
+          ID=$(az functionapp show -g "$RG" -n "$APP" --query id -o tsv)
+          az staticwebapp show -g "$RG" -n "$SWA" --query "{sku:sku.name, host:defaultHostname, domains:customDomains}" -o json
+          az rest --method get --url "https://management.azure.com$ID?api-version=2024-04-01" --query "properties.{state:state, runtime:functionAppConfig.runtime, scale:functionAppConfig.scaleAndConcurrency}" -o json
+          echo "-- setting names"; az functionapp config appsettings list -g "$RG" -n "$APP" --query "[].name" -o tsv
+          echo "-- functions"; az rest --method get --url "https://management.azure.com$ID/functions?api-version=2024-04-01" --query "value[].properties.{name:name, route:config.bindings[0].route}" -o tsv
+          echo "-- sign-in rule"; az rest --method get --url "https://management.azure.com$ID/config/authsettingsV2/list?api-version=2024-04-01" --query "properties.{on:platform.enabled, global:globalValidation, swa:identityProviders.azureStaticWebApps}" -o json
+          echo "-- link"; az staticwebapp functions show -g "$RG" -n "$SWA" -o json | jq 'map(del(.id))'
+          AI=$(az resource show -g "$RG" -n cloudshift-insights --resource-type Microsoft.Insights/components --query properties.AppId -o tsv)
+          q() { az rest --method post --resource https://api.applicationinsights.io --url "https://api.applicationinsights.io/v1/apps/$AI/query" --body "{\"query\":\"$1\"}" --query "tables[0].rows" -o json | cut -c1-400 | head -80; }
+          echo "-- recent errors"; q "union exceptions, traces | where timestamp > ago(30m) and severityLevel >= 3 | summarize n=count(), last=max(timestamp) by msg=substring(coalesce(outerMessage, message),0,250) | top 12 by n"
+          echo "-- recent requests"; q "requests | where timestamp > ago(30m) | summarize n=count(), ms=avg(duration) by name, resultCode, cloud_RoleName | top 15 by n"
