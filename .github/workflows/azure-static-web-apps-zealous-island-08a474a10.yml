@@ -32,7 +32,32 @@ jobs:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_ISLAND_08A474A10 }}
           action: upload
           app_location: site
-          api_location: api          # Azure Functions (contact form)
+          api_location: ""           # the API has its own Function App, see the api job
           output_location: ""
           skip_app_build: true       # site is plain HTML, nothing to build
-          # the api IS built (npm install) by the deploy action
+
+  # The API (api/) runs in its own Function App, connected to the site by move-api.yml.
+  api:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # short-lived Azure sign-in, no stored password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the API and check the live site
+        run: |
+          APP=$(az staticwebapp functions show -g rg-porfolio -n portfolio-site --query "[].[functionAppResourceId, properties.functionAppResourceId][] | [?@] | [0]" -o tsv)
+          if [ -z "$APP" ]; then
+            echo "::notice::No Function App is connected yet, so there is nothing to deploy here."; exit 0
+          fi
+          api/scripts/deploy.sh rg-porfolio "${APP##*/}"
+          api/scripts/check-live.sh
