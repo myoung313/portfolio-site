@@ -2,7 +2,7 @@ name: Move the API to its own Function App
 
 # One-time move. Azure's free managed Functions stopped accepting deploys on 2026-12-30.
 #   Pull request -> read-only preview of the new resources
-#   Push to main -> waits for approval, then creates the app, connects it, and checks the live site
+#   Push to main -> creates the app, connects it, and checks the live site
 # This costs money: the Static Web App goes from Free to Standard.
 on:
   pull_request:
@@ -46,7 +46,7 @@ jobs:
   move:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production # waits for approval
+    environment: production
     steps:
       # The old API must be gone before the new one can be connected, and the pages deploy removes it.
       # Checking first means nothing is created or charged if Azure is refusing the pages too.
@@ -54,10 +54,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in $(seq 20); do
-            r=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/azure-static-web-apps-zealous-island-08a474a10.yml/runs?branch=main&head_sha=$GITHUB_SHA&per_page=1" \
-              --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')
-            echo "$r"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/azure-static-web-apps-zealous-island-08a474a10.yml/runs"
+          for _ in $(seq 20); do
+            id=$(gh api "$runs?branch=main&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].id // empty')
+            r=$([ -z "$id" ] || gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" \
+              --jq '.jobs[] | select(.name == "deploy") | "\(.status) \(.conclusion)"')
+            echo "pages: ${r:-not started}"
             [ "$r" = "completed success" ] && exit 0
             case "$r" in completed*) break ;; esac
             sleep 15
@@ -83,7 +85,7 @@ jobs:
               --template-file infra/api.bicep --query properties.outputs.appName.value -o tsv)
           fi
           echo "APP=$APP" >> "$GITHUB_ENV"
-          echo "HOST=$(az functionapp show -g "$RG" -n "$APP" --query defaultHostName -o tsv)" >> "$GITHUB_ENV"
+          echo "HOST=$(az functionapp show -g "$RG" -n "$APP" --query "defaultHostName || properties.defaultHostName" -o tsv)" >> "$GITHUB_ENV"
 
       - name: Deploy the API code
         run: api/scripts/deploy.sh "$RG" "$APP"
@@ -108,7 +110,11 @@ jobs:
           ID=$(az functionapp show -g "$RG" -n "$APP" --query id -o tsv)
           linked=$(az staticwebapp functions show -g "$RG" -n "$SWA" --query "[].[functionAppResourceId, properties.functionAppResourceId][]" -o tsv)
           if ! echo "$linked" | grep -qi "$APP"; then
-            az staticwebapp functions link -g "$RG" -n "$SWA" --function-resource-id "$ID" -o none
+            for try in 1 2 3; do
+              az staticwebapp functions link -g "$RG" -n "$SWA" --function-resource-id "$ID" -o none && break
+              [ "$try" = 3 ] && exit 1
+              sleep 30
+            done
           fi
 
       - name: Check that only the site can reach the API
