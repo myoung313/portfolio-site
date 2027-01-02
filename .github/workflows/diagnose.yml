@@ -1,0 +1,21 @@
+name: Diagnose the API (temporary)
+on:
+  pull_request:
+    paths: [".github/workflows/diagnose.yml"]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  azure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: When the site's settings were saved (read-only)
+        run: |
+          az monitor activity-log list -g rg-porfolio --start-time 2026-12-27T00:00:00Z --max-events 3000 \
+            --query "[].{t:eventTimestamp, op:operationName.value, s:status.value, r:resourceId}" -o json \
+            | jq -r '.[] | select(.op | test("(?i)staticsites")) | select(.op | test("(?i)list|read") | not) | "\(.t[0:19]) \(.op) \(.s) \(.r | split("/") | .[8:] | join("/"))"' | sort -u | head -80
