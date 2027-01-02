@@ -9,7 +9,10 @@ check() { # name, path, expected status, text the answer must contain, extra cur
     if [ "$code" = "$3" ] && grep -q "$4" /tmp/body; then echo "OK    $1"; return 0; fi
     sleep 12
   done
-  echo "::error::$1 failed: $2 answered $code, expected $3"; return 1
+  echo "::error::$1 failed: $2 answered $code, expected $3"
+  echo "  First part of the answer: $(head -c 300 /tmp/body | tr -s '\n ' ' ')"
+  curl -sIL -m 20 "$SITE$2" | grep -iE '^(HTTP|location|www-authenticate|server|x-)' | sed 's/^/  /'
+  return 1
 }
 fail=0
 check "Home page" / 200 "CloudShift" || fail=1
