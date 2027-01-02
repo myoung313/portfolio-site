@@ -4,38 +4,35 @@ on:
     paths: [".github/workflows/diagnose.yml"]
 permissions:
   contents: read
-  id-token: write
-env:
-  RG: rg-porfolio
-  SWA: portfolio-site
 jobs:
   azure:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: none, value: "" }
+          - { name: web-address, value: "https://portal.azure.com/#view/example" }
+          - { name: real-format, value: "InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://eastus-8.in.applicationinsights.azure.com/;LiveEndpoint=https://eastus.livediagnostics.monitor.azure.com/;ApplicationId=00000000-0000-0000-0000-000000000000" }
+    name: value-${{ matrix.name }}
     runs-on: ubuntu-latest
     steps:
-      - uses: azure/login@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Check the shape of each setting (no values printed)
+          node-version: 22
+      - name: Start the API on this machine with that value
+        working-directory: api
+        env:
+          V: ${{ matrix.value }}
         run: |
-          set +e
-          umask 077
-          APP=$(az functionapp list -g "$RG" --query "[?starts_with(name,'cloudshift-api-')].name | [0]" -o tsv)
-          az functionapp config appsettings list -g "$RG" -n "$APP" -o json > "$RUNNER_TEMP/a.json"
-          az staticwebapp appsettings list -g "$RG" -n "$SWA" --query properties -o json > "$RUNNER_TEMP/s.json"
-          az resource show -g "$RG" -n cloudshift-insights --resource-type Microsoft.Insights/components --query properties.ConnectionString -o tsv > "$RUNNER_TEMP/ai"
-          python3 - <<'PY'
-          import json, os, re
-          t = os.environ["RUNNER_TEMP"]
-          app = {x["name"]: x["value"] or "" for x in json.load(open(t + "/a.json"))}
-          swa = json.load(open(t + "/s.json"))
-          ai = open(t + "/ai").read().strip()
-          for k, v in sorted(app.items()):
-              same = "same as site" if swa.get(k) == v else "not in site" if k not in swa else "DIFFERS from site"
-              print(f"{k}: length {len(v)}, {same}, outer spaces {v != v.strip()}, line breaks {chr(10) in v}, quotes {v[:1] in chr(34)+chr(39) and v != ''}")
-          v = app.get("APPLICATIONINSIGHTS_CONNECTION_STRING", "")
-          print("App Insights value equals the real one:", v == ai, "| equals it after trimming:", v.strip().strip(chr(34)) == ai)
-          print("App Insights parts:", [re.sub(r"[^A-Za-z]", "?", p.split("=")[0])[:24] + ("=" if "=" in p else " (no =)") for p in v.split(";")])
-          print("Real parts:", [p.split("=")[0] for p in ai.split(";")])
-          PY
+          npm ci --omit=dev --no-audit --no-fund > /dev/null
+          npm i -g azure-functions-core-tools@4 --unsafe-perm true > /dev/null 2>&1
+          echo '{"IsEncrypted":false,"Values":{"FUNCTIONS_WORKER_RUNTIME":"node","AzureWebJobsStorage":""}}' > local.settings.json
+          [ -n "$V" ] && export APPLICATIONINSIGHTS_CONNECTION_STRING="$V"
+          (func start --port 7071 > /tmp/f.log 2>&1 || true) &
+          for _ in $(seq 15); do
+            sleep 3; code=$(curl -s -m 5 -o /tmp/b -w '%{http_code}' http://localhost:7071/api/not-found || true)
+            [ "$code" = 404 ] && break
+          done
+          echo "RESULT ${{ matrix.name }}: answered $code $(head -c 80 /tmp/b 2>/dev/null)"
+          grep -iE "exception|error|invalid" /tmp/f.log | head -6 | cut -c1-250
