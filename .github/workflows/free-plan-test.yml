@@ -1,5 +1,4 @@
 name: Free plan test (temporary)
-# Two throwaway sites on the Free plan, deleted at the end. The live site isn't touched.
 on:
   pull_request:
     paths: [".github/workflows/free-plan-test.yml"]
@@ -7,44 +6,14 @@ permissions:
   contents: read
   id-token: write
 jobs:
-  try:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: good, value: real }
-          - { name: bad, value: "https://portal.azure.com/#view/example" }
-    name: try-${{ matrix.name }}
+  left:
+    name: try-leftovers
     runs-on: ubuntu-latest
-    env:
-      T: zz-freetest-${{ matrix.name }}-${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v4
       - uses: azure/login@v2
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - id: make
-        run: |
-          az staticwebapp create -g rg-porfolio -n "$T" -l centralus --sku Free --query defaultHostname -o tsv > /tmp/h
-          V="${{ matrix.value }}"
-          [ "$V" = real ] && V=$(az resource show -g rg-porfolio -n cloudshift-insights --resource-type Microsoft.Insights/components --query properties.ConnectionString -o tsv)
-          az staticwebapp appsettings set -g rg-porfolio -n "$T" --setting-names "APPLICATIONINSIGHTS_CONNECTION_STRING=$V" -o none
-          TOKEN=$(az staticwebapp secrets list -g rg-porfolio -n "$T" --query properties.apiKey -o tsv)
-          echo "::add-mask::$TOKEN"
-          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
-      - id: dep
-        continue-on-error: true
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ steps.make.outputs.token }}
-          action: upload
-          app_location: site
-          api_location: api
-          skip_app_build: true
-          production_branch: ${{ github.head_ref }}
       - run: |
-          echo "RESULT ${{ matrix.name }}: deploy ${{ steps.dep.outcome }}, API answers $(curl -s -m 30 -o /dev/null -w '%{http_code}' "https://$(cat /tmp/h)/api/not-found")"
-      - if: always()
-        run: az staticwebapp delete -g rg-porfolio -n "$T" --yes -o none && echo "deleted $T"
+          echo "RESULT sites: $(az staticwebapp list -g rg-porfolio --query "[].join(' ', [name, sku.name])" -o tsv | paste -sd,)"
