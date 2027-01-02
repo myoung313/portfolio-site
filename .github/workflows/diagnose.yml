@@ -9,18 +9,6 @@ env:
   RG: rg-porfolio
   SWA: portfolio-site
 jobs:
-  visitor:
-    runs-on: ubuntu-latest
-    steps:
-      - name: One request to each address
-        run: |
-          for h in https://cloudshiftlabs.net https://www.cloudshiftlabs.net https://zealous-island-08a474a10.3.azurestaticapps.net; do
-            for p in / /api/not-found /api/leaderboard /api/visits /api/portal/me; do
-              ( r=$(curl -sL -m 50 -o "/tmp/b$$$RANDOM" -D - -w 'RESULT %{http_code} %{time_total}s -> %{url_effective}' "$h$p" | tr -d '\r' | grep -iE '^(HTTP|location|RESULT|x-ms-middleware|x-azure-ref)' | cut -c1-160)
-                echo "== $h$p"; echo "$r" ) &
-            done; wait
-          done
-          curl -s -L -m 50 https://cloudshiftlabs.net/api/not-found | head -c 400
   azure:
     runs-on: ubuntu-latest
     steps:
@@ -29,19 +17,25 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Read the app's state (no values printed)
+      - name: Check the shape of each setting (no values printed)
         run: |
           set +e
+          umask 077
           APP=$(az functionapp list -g "$RG" --query "[?starts_with(name,'cloudshift-api-')].name | [0]" -o tsv)
-          ID=$(az functionapp show -g "$RG" -n "$APP" --query id -o tsv)
-          az staticwebapp show -g "$RG" -n "$SWA" --query "{sku:sku.name, host:defaultHostname, domains:customDomains}" -o json
-          az rest --method get --url "https://management.azure.com$ID?api-version=2024-04-01" --query "properties.{state:state, runtime:functionAppConfig.runtime, scale:functionAppConfig.scaleAndConcurrency}" -o json
-          S=$(az staticwebapp show -g "$RG" -n "$SWA" --query id -o tsv)
-          for u in userProvidedFunctionApps linkedBackends builds builds/default/userProvidedFunctionApps builds/default/linkedBackends; do
-            echo "-- $u"; az rest --method get --url "https://management.azure.com$S/$u?api-version=2024-04-01" -o json | jq -c '[.value[]? | {name, p: (.properties | del(.createdTimeUtc))}]' | cut -c1-1500
-          done
-          echo "-- activity"
-          az monitor activity-log list -g "$RG" --offset 1h --query "[].{t:eventTimestamp, op:operationName.value, s:status.value, sub:subStatus.value, m:properties.statusMessage}" -o json \
-            | jq -r '.[] | select(.op | test("(?i)staticsites|Microsoft.Web/sites")) | "\(.t[11:19]) \(.op) \(.s) \(.sub) \((.m // "")[0:400])"' | sort | head -60
-          HOST=$(az rest --method get --url "https://management.azure.com$ID?api-version=2024-04-01" --query properties.defaultHostName -o tsv)
-          curl -s -m 40 -o /dev/null -D - "https://$HOST/api/not-found" | tr -d '\r' | grep -iE '^(HTTP|www-auth|location)'
+          az functionapp config appsettings list -g "$RG" -n "$APP" -o json > "$RUNNER_TEMP/a.json"
+          az staticwebapp appsettings list -g "$RG" -n "$SWA" --query properties -o json > "$RUNNER_TEMP/s.json"
+          az resource show -g "$RG" -n cloudshift-insights --resource-type Microsoft.Insights/components --query properties.ConnectionString -o tsv > "$RUNNER_TEMP/ai"
+          python3 - <<'PY'
+          import json, os, re
+          t = os.environ["RUNNER_TEMP"]
+          app = {x["name"]: x["value"] or "" for x in json.load(open(t + "/a.json"))}
+          swa = json.load(open(t + "/s.json"))
+          ai = open(t + "/ai").read().strip()
+          for k, v in sorted(app.items()):
+              same = "same as site" if swa.get(k) == v else "not in site" if k not in swa else "DIFFERS from site"
+              print(f"{k}: length {len(v)}, {same}, outer spaces {v != v.strip()}, line breaks {chr(10) in v}, quotes {v[:1] in chr(34)+chr(39) and v != ''}")
+          v = app.get("APPLICATIONINSIGHTS_CONNECTION_STRING", "")
+          print("App Insights value equals the real one:", v == ai, "| equals it after trimming:", v.strip().strip(chr(34)) == ai)
+          print("App Insights parts:", [re.sub(r"[^A-Za-z]", "?", p.split("=")[0])[:24] + ("=" if "=" in p else " (no =)") for p in v.split(";")])
+          print("Real parts:", [p.split("=")[0] for p in ai.split(";")])
+          PY
