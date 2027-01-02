@@ -55,6 +55,10 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Deploy the API and check the live site
         run: |
+          # The lookup below fails on the Free plan, where no Function App can be connected.
+          if [ "$(az staticwebapp show -g rg-porfolio -n portfolio-site --query sku.name -o tsv)" != Standard ]; then
+            echo "::notice::The site is on the Free plan, so no Function App is connected."; exit 0
+          fi
           APP=$(az staticwebapp functions show -g rg-porfolio -n portfolio-site --query "[].[functionAppResourceId, properties.functionAppResourceId][] | [?@] | [0]" -o tsv)
           if [ -z "$APP" ]; then
             echo "::notice::No Function App is connected yet, so there is nothing to deploy here."; exit 0
