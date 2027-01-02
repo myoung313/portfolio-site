@@ -3,7 +3,7 @@
 Business and portfolio site for CloudShift Labs (Microsoft 365 and cloud security for small businesses), built and run entirely on Azure.
 
 * `site/` — static pages served by Azure Static Web Apps
-* `api/` — Azure Functions (Node 20): contact form, email checkup, phishing game, password breach check, Ask Shift AI assistant, client portal
+* `api/` — Azure Functions (Node 22, in its own Function App): contact form, email checkup, phishing game, password breach check, Ask Shift AI assistant, client portal
 * `content/` — security guides that also feed Ask Shift
 * `infra/` — the Azure infrastructure as code (below)
 
