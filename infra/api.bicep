@@ -1,5 +1,5 @@
 // The site's API in its own Function App (Flex Consumption: billed per use, no idle cost).
-// Deployed once by .github/workflows/move-api.yml, after approval. It is a separate template so
+// Deployed once, on 2027-01-02. Don't redeploy it over the live app: that would wipe its settings. It is a separate template so
 // that main.bicep's "no new core resources" guard stays strict.
 // Don't redeploy this over the live app: its app settings (secrets) are copied in by the workflow
 // and a redeploy would wipe them. The workflow skips this template when the app already exists.

@@ -36,7 +36,7 @@ jobs:
           output_location: ""
           skip_app_build: true       # site is plain HTML, nothing to build
 
-  # The API (api/) runs in its own Function App, connected to the site by move-api.yml.
+  # The API (api/) runs in its own Function App, connected to the site since 2027-01-02.
   api:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
@@ -55,13 +55,10 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Deploy the API and check the live site
         run: |
-          # The lookup below fails on the Free plan, where no Function App can be connected.
-          if [ "$(az staticwebapp show -g rg-porfolio -n portfolio-site --query sku.name -o tsv)" != Standard ]; then
-            echo "::notice::The site is on the Free plan, so no Function App is connected."; exit 0
-          fi
-          APP=$(az staticwebapp functions show -g rg-porfolio -n portfolio-site --query "[].[functionAppResourceId, properties.functionAppResourceId][] | [?@] | [0]" -o tsv)
+          SITE=$(az staticwebapp show -g rg-porfolio -n portfolio-site --query id -o tsv)
+          APP=$(az rest --method get --url "https://management.azure.com$SITE/linkedBackends?api-version=2024-04-01" --query "value[0].properties.backendResourceId" -o tsv)
           if [ -z "$APP" ]; then
-            echo "::notice::No Function App is connected yet, so there is nothing to deploy here."; exit 0
+            echo "::error::No Function App is connected to the site, so its tools can't work."; exit 1
           fi
           api/scripts/deploy.sh rg-porfolio "${APP##*/}"
           api/scripts/check-live.sh
