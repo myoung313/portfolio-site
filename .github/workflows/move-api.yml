@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   id-token: write
 
@@ -47,6 +48,23 @@ jobs:
     runs-on: ubuntu-latest
     environment: production # waits for approval
     steps:
+      # The old API must be gone before the new one can be connected, and the pages deploy removes it.
+      # Checking first means nothing is created or charged if Azure is refusing the pages too.
+      - name: Check that the pages deployed without the old API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 20); do
+            r=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/azure-static-web-apps-zealous-island-08a474a10.yml/runs?branch=main&head_sha=$GITHUB_SHA&per_page=1" \
+              --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')
+            echo "$r"
+            [ "$r" = "completed success" ] && exit 0
+            case "$r" in completed*) break ;; esac
+            sleep 15
+          done
+          echo "::error::The pages did not deploy, so nothing was created or changed. Re-run 'Build & deploy portfolio', then this."
+          exit 1
+
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
