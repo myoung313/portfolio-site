@@ -18,7 +18,9 @@ fail=0
 check "Home page" / 200 "CloudShift" || fail=1
 check "API is running" /api/not-found 404 '"ok":false' || fail=1
 check "API reads its storage (leaderboard)" /api/leaderboard 200 '"ok":true' || fail=1
-# An empty form is refused before anything is saved or sent
-check "Contact form answers" /api/contact 400 '"errors"' --post301 --post302 --post303 -H 'Content-Type: application/json' -d '{}' || fail=1
+# Without a start time the form pretends to accept the message, as it does for bots. With one,
+# an empty form is refused. Nothing is saved or sent either way.
+started=$(( ($(date +%s) - 60) * 1000 ))
+check "Contact form answers" /api/contact 400 '"errors"' --post301 --post302 --post303 -H 'Content-Type: application/json' -d "{\"startedAt\":$started}" || fail=1
 check "Missing pages show the 404 page" /no-such-page-check 404 "<html" || fail=1
 exit $fail
