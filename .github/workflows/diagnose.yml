@@ -16,6 +16,12 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: When the site's settings were saved (read-only)
         run: |
-          az monitor activity-log list -g rg-porfolio --start-time 2026-12-27T00:00:00Z --max-events 3000 \
+          az monitor activity-log list -g rg-porfolio --offset 7d --max-events 3000 \
             --query "[].{t:eventTimestamp, op:operationName.value, s:status.value, r:resourceId}" -o json \
             | jq -r '.[] | select(.op | test("(?i)staticsites")) | select(.op | test("(?i)list|read") | not) | "\(.t[0:19]) \(.op) \(.s) \(.r | split("/") | .[8:] | join("/"))"' | sort -u | head -80
+          echo "-- did the insights resource ever hear from the site?"
+          cat > /tmp/b.json <<'J'
+          {"query":"union withsource=T traces, requests, exceptions, customEvents, dependencies | summarize n=count(), first=min(timestamp), last=max(timestamp) by T, cloud_RoleName","timespan":"P10D"}
+          J
+          ID=$(az resource show -g rg-porfolio -n cloudshift-insights --resource-type Microsoft.Insights/components --query id -o tsv)
+          az rest --method post --url "https://management.azure.com$ID/query?api-version=2018-04-20" --body @/tmp/b.json -o json | jq -c '(.tables // .Tables)[0] | (.rows // .Rows)[]'
